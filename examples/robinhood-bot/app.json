@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1",
+  "id": "robinhood-bot",
+  "name": "Agentic Cockpit",
+  "description": "RSI mean-reversion trading bot — book, signals, and the daily brief/debrief loop.",
+  "icon": "candlestick-chart",
+  "state": {
+    "cockpit": {
+      "kind": "json",
+      "path": "bot/projections/cockpit.json"
+    },
+    "activity": {
+      "kind": "json",
+      "path": "bot/projections/activity.json"
+    },
+    "posture": {
+      "kind": "json",
+      "path": "bot/posture.json"
+    },
+    "tripwire": {
+      "kind": "json",
+      "path": "bot/tripwire_state.json"
+    },
+    "ledger": {
+      "kind": "json",
+      "path": "bot/ledger.json"
+    },
+    "curve": {
+      "kind": "json",
+      "path": "bot/equity_curve.json"
+    },
+    "learnings": {
+      "kind": "json",
+      "path": "bot/learnings.json"
+    },
+    "intents": {
+      "kind": "dir",
+      "path": "bot/intents"
+    },
+    "proposals": {
+      "kind": "dir",
+      "path": "bot/proposals"
+    },
+    "briefs": {
+      "kind": "glob",
+      "path": "bot/approach-*.md"
+    },
+    "debriefs": {
+      "kind": "glob",
+      "path": "bot/debrief-*.md"
+    }
+  },
+  "gates": {
+    "halt": {
+      "kind": "flag-file",
+      "path": "bot/HALT"
+    },
+    "proposals": {
+      "kind": "append-dir",
+      "path": "bot/proposals"
+    },
+    "decisions": {
+      "kind": "request-dir",
+      "path": "bot/proposals/decisions"
+    }
+  },
+  "actions": {
+    "refresh": {
+      "label": "Refresh projection",
+      "prompt": "Run bot/projections.py to rewrite the cockpit projection from current bot state"
+    },
+    "brief": {
+      "label": "Morning brief",
+      "prompt": "Run the premarket-brief skill for today"
+    },
+    "debrief": {
+      "label": "Daily debrief",
+      "prompt": "Run the daily-debrief skill for today"
+    }
+  },
+  "alerts": {
+    "path": "bot/projections/alerts.json"
+  }
+}

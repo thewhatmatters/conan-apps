@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1",
+  "id": "dfs-optimizer",
+  "name": "DFS Optimizer",
+  "description": "Daily fantasy sports — player pool, projections, and generated lineups.",
+  "icon": "trophy",
+  "state": {
+    "slates": { "kind": "json", "path": "data/slates.json" },
+    "pool": { "kind": "json", "path": "data/pool.json" },
+    "projections": { "kind": "json", "path": "data/projections.json" },
+    "lineups": { "kind": "dir", "path": "out/lineups" },
+    "runs": { "kind": "jsonl", "path": "out/runs.jsonl" }
+  },
+  "actions": {
+    "scrape": {
+      "label": "Refresh player pool",
+      "prompt": "Scrape today's slates, player pool, and projections, then rewrite data/pool.json and data/projections.json"
+    },
+    "optimize": {
+      "label": "Build optimal lineup",
+      "prompt": "Build the optimal lineup from today's player pool and write it to out/lineups/"
+    }
+  }
+}

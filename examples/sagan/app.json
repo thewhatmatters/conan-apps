@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1",
+  "id": "sagan",
+  "name": "Sagan",
+  "description": "Evidence-based multi-agent orchestration — runs, verdicts, and human decision gates.",
+  "icon": "orbit",
+  "state": {
+    "ledger": { "kind": "jsonl", "path": ".sagan/ledger/events.jsonl" },
+    "tickets": { "kind": "glob", "path": ".sagan/tickets/*.md" },
+    "memory": { "kind": "markdown", "path": ".sagan/MEMORY.md" }
+  },
+  "gates": {
+    "decisions": { "kind": "append-jsonl", "path": ".sagan/ledger/events.jsonl" }
+  }
+}

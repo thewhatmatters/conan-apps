@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/thewhatmatters/conan-apps/spec/alerts.schema.json",
+  "title": "Conan App Alert File v1",
+  "description": "Schema for the file an app declares via the manifest's `alerts.path`. See spec/v1.md §8. This is the only file whose contents the specification defines, because a host reads it while the app's surface is hidden and cannot run the app's logic to interpret it.",
+  "type": "object",
+  "required": ["alerts"],
+  "additionalProperties": true,
+  "properties": {
+    "generated": {
+      "type": "string",
+      "description": "ISO 8601 timestamp of when the file was written."
+    },
+    "alerts": {
+      "type": "array",
+      "description": "Empty means nothing needs attention. A missing file means the same thing.",
+      "items": { "$ref": "#/$defs/alert" }
+    }
+  },
+  "$defs": {
+    "alert": {
+      "type": "object",
+      "required": ["id", "severity", "title"],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable for as long as the condition holds; never reused for a different condition. Hosts dedupe on this to avoid re-notifying every poll."
+        },
+        "severity": {
+          "enum": ["info", "warn", "critical"],
+          "description": "A host may present these however it wishes but must not rank critical below warn or info."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One line, written for a human."
+        },
+        "since": {
+          "type": "string",
+          "description": "ISO 8601 timestamp of when the condition began."
+        },
+        "gate": {
+          "type": "string",
+          "description": "Name of a gate in the same manifest that resolves this alert, letting a host offer the action beside it."
+        }
+      }
+    }
+  }
+}

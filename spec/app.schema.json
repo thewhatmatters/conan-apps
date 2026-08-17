@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/thewhatmatters/conan-apps/spec/app.schema.json",
+  "title": "Conan App Manifest v1",
+  "description": "Schema for .conan/app.json. See spec/v1.md for normative rules the schema cannot express — path containment after symlink resolution, atomic writes, and human-gated writes.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1",
+      "description": "Version of the specification this manifest conforms to."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Stable identifier. A host may require this to be allowlisted before surfacing."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Display name."
+    },
+    "description": {
+      "type": "string",
+      "description": "One line, shown under the title."
+    },
+    "icon": {
+      "type": "string",
+      "description": "Icon identifier. Hosts fall back to a default when unknown."
+    },
+    "state": {
+      "type": "object",
+      "description": "Named entries the host may read. Nothing outside this map is readable.",
+      "additionalProperties": { "$ref": "#/$defs/stateEntry" }
+    },
+    "gates": {
+      "type": "object",
+      "description": "Named paths the host may write, each requiring an explicit human action.",
+      "additionalProperties": { "$ref": "#/$defs/gateEntry" }
+    },
+    "actions": {
+      "type": "object",
+      "description": "Named prompts the host may send to the agent session open on this project.",
+      "additionalProperties": { "$ref": "#/$defs/actionEntry" }
+    },
+    "alerts": {
+      "type": "object",
+      "required": ["path"],
+      "additionalProperties": false,
+      "description": "A single small file saying whether the app needs attention. The only file whose contents this specification defines, because a host reads it while the surface is hidden. Validate the file itself against alerts.schema.json.",
+      "properties": {
+        "path": { "$ref": "#/$defs/path" }
+      }
+    },
+    "panels": {
+      "not": {},
+      "description": "Reserved for a future version. Must not appear in a v1 manifest."
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$",
+      "description": "Relative to the app root. Must not be absolute or escape the root via '..'."
+    },
+    "stateEntry": {
+      "type": "object",
+      "required": ["kind", "path"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": ["json", "jsonl", "markdown", "glob", "dir", "flag"],
+          "description": "json: one document, rewritten wholesale (must be written atomically). jsonl: append-only records, ordered by file order. markdown: one text document. glob: filename pattern, single directory. dir: non-recursive directory listing. flag: presence of the path is the value."
+        },
+        "path": { "$ref": "#/$defs/path" }
+      }
+    },
+    "gateEntry": {
+      "type": "object",
+      "required": ["kind", "path"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": ["flag-file", "append-jsonl", "append-dir", "request-dir"],
+          "description": "flag-file: create or delete the file. append-jsonl: append one record. append-dir: create one file in the directory. request-dir: create one request file for a process the app runs."
+        },
+        "path": { "$ref": "#/$defs/path" }
+      }
+    },
+    "actionEntry": {
+      "type": "object",
+      "required": ["label", "prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shown on the control."
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sent verbatim to the agent. Not code; the project's own skills and scripts determine what happens."
+        }
+      }
+    }
+  }
+}
