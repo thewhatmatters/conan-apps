@@ -1,0 +1,86 @@
+name: validate
+
+# Every example is checked by the repo's own validator. Before this existed the
+# examples were not laid out as app roots, so `check.py examples/sagan` reported
+# "not an app" — which is how four defects in the schema and the validator went
+# unnoticed. A green run here means the tool and the examples still agree.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate every example
+        run: |
+          set -euo pipefail
+          for d in examples/*/; do
+            echo "::group::${d}"
+            python3 validator/check.py "$d"
+            echo "::endgroup::"
+          done
+
+      - name: Behaviours the spec requires
+        run: |
+          set -uo pipefail
+          fail=0
+          # Asserts a substring is ABSENT. `grep -qv` cannot do this — it passes
+          # whenever any single line differs, so it never goes red.
+          absent() { if grep -qF "$2" <<<"$1"; then echo "  MISSING-ABSENCE: found '$2'"; fail=1; fi; }
+          present() { if ! grep -qF "$2" <<<"$1"; then echo "  MISSING: '$2'"; fail=1; fi; }
+          code() { if [ "$1" -ne "$2" ]; then echo "  EXIT: got $1, want $2"; fail=1; fi; }
+
+          # §3/§12 — a later version is unsupported-version, never invalid.
+          mkdir -p /tmp/future/.conan
+          echo '{"schemaVersion":"99","id":"future","name":"Future"}' > /tmp/future/.conan/app.json
+          out=$(python3 validator/check.py /tmp/future); rc=$?
+          echo "$out"; code "$rc" 1
+          present "$out" 'unsupported-version'
+          absent  "$out" 'fails app.schema.json'
+
+          # §4 — a v2 field must not make a v1 manifest invalid, but must warn.
+          mkdir -p /tmp/forward/.conan
+          printf '%s' '{"schemaVersion":"1","id":"forward","name":"Forward","unknownV2Field":{"x":1},"state":{"s":{"kind":"json","path":"d.json","columns":[]}}}' \
+            > /tmp/forward/.conan/app.json
+          out=$(python3 validator/check.py /tmp/forward); rc=$?
+          echo "$out"; code "$rc" 0
+          present "$out" 'detected:  valid'
+          present "$out" "unrecognised manifest key 'unknownV2Field'"
+          present "$out" "unrecognised key 'columns' in state.s"
+
+          # §3 — invalid must explain itself, not just announce failure.
+          mkdir -p /tmp/bad/.conan
+          echo '{"schemaVersion":"1","id":"BAD ID!!","name":""}' > /tmp/bad/.conan/app.json
+          out=$(python3 validator/check.py /tmp/bad); rc=$?
+          echo "$out"; code "$rc" 1
+          present "$out" 'must match pattern'
+          present "$out" 'detected:  invalid'
+
+          # A missing toolchain reports UNKNOWN and exits 2. It never reads as a pass.
+          PY=$(command -v python3)
+          out=$(env PATH=/nonexistent "$PY" validator/check.py /tmp/bad); rc=$?
+          echo "$out"; code "$rc" 2
+          present "$out" 'UNKNOWN'
+          absent  "$out" 'PASS'
+
+          # §9 — containment reaches the members of a glob, not just the container.
+          mkdir -p /tmp/escape/.conan /tmp/escape/notes /tmp/outside
+          echo 'secret' > /tmp/outside/leak.md
+          ln -sf /tmp/outside/leak.md /tmp/escape/notes/leak.md
+          printf '%s' '{"schemaVersion":"1","id":"escape","name":"Escape","state":{"notes":{"kind":"glob","path":"notes/*.md"}}}' \
+            > /tmp/escape/.conan/app.json
+          out=$(python3 validator/check.py /tmp/escape); rc=$?
+          echo "$out"; code "$rc" 1
+          present "$out" 'resolves outside'
+
+          exit "$fail"

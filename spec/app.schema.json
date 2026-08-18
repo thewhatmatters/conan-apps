@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/thewhatmatters/conan-apps/spec/app.schema.json",
   "title": "Conan App Manifest v1",
-  "description": "Schema for .conan/app.json. See spec/v1.md for normative rules the schema cannot express — path containment after symlink resolution, atomic writes, and human-gated writes.",
+  "description": "Schema for .conan/app.json. See spec/v1.md for normative rules the schema cannot express — path containment after symlink resolution, atomic writes, and human-gated writes.\n\nUnrecognised properties are permitted throughout, at every level, because spec/v1.md §4 requires a host to ignore them rather than fail: a v1 host must stay usable when handed a manifest written for a later version. `panels` is the one explicit refusal (§13). A validator SHOULD report unrecognised keys as warnings so authors still hear about typos, but MUST NOT treat them as conformance errors.",
   "type": "object",
   "required": ["schemaVersion", "id", "name"],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "properties": {
     "schemaVersion": {
       "const": "1",
@@ -47,7 +47,7 @@
     "alerts": {
       "type": "object",
       "required": ["path"],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "A single small file saying whether the app needs attention. The only file whose contents this specification defines, because a host reads it while the surface is hidden. Validate the file itself against alerts.schema.json.",
       "properties": {
         "path": { "$ref": "#/$defs/path" }
@@ -68,7 +68,7 @@
     "stateEntry": {
       "type": "object",
       "required": ["kind", "path"],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "kind": {
           "enum": ["json", "jsonl", "markdown", "glob", "dir", "flag"],
@@ -80,7 +80,7 @@
     "gateEntry": {
       "type": "object",
       "required": ["kind", "path"],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "kind": {
           "enum": ["flag-file", "append-jsonl", "append-dir", "request-dir"],
@@ -92,7 +92,7 @@
     "actionEntry": {
       "type": "object",
       "required": ["label", "prompt"],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "label": {
           "type": "string",

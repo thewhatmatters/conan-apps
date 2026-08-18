@@ -78,12 +78,18 @@ a log. See [`spec/v1.md` §8](spec/v1.md#8-alerts).
 | Concern | Owner |
 |---|---|
 | Data and domain logic | your project |
-| Which files are visible | your manifest |
-| Layout and meaning | your manifest |
-| Colour, type, spacing, theming | the host |
+| Which files are visible, and what they mean | your manifest |
+| Layout, colour, type, spacing, theming | the host |
 
 An app declares *what it means*; the host decides what it looks like.
 That is what keeps five apps from looking like five different apps.
+
+**In v1 that means layout is not yet yours.** Declarative layout is
+[`panels`](spec/v1.md#13-reserved), which is reserved and not in this version, so
+a host currently draws each app's surface with code it ships itself, bound to
+your `id`. A manifest today declares discovery, readable state, writable gates
+and alerts — not the arrangement of a panel. See §13 for the open question
+holding `panels` back.
 
 ## Repository map
 
@@ -91,6 +97,7 @@ That is what keeps five apps from looking like five different apps.
 |---|---|
 | [`spec/v1.md`](spec/v1.md) | The normative specification |
 | [`spec/app.schema.json`](spec/app.schema.json) | JSON Schema for `app.json` |
+| [`spec/alerts.schema.json`](spec/alerts.schema.json) | JSON Schema for the alert file (§8) |
 | [`examples/`](examples/) | Real manifests from three different projects |
 | [`validator/check.py`](validator/check.py) | Conformance check for a project — containment, cross-references, schema |
 
@@ -99,16 +106,26 @@ python validator/check.py /path/to/your-project
 ```
 
 It delegates schema conformance to the schemas themselves and adds what they
-cannot express: symlink-aware containment, whether an alert names a gate that
-exists, and whether a declared path is the kind of thing it claims to be.
+cannot express: the four detection states of §3 kept distinguishable, symlink-aware
+containment down to the members of a `dir` or `glob`, whether an alert names a
+gate that exists, and whether a declared path is the kind of thing it claims to be.
+
+| Exit | Meaning |
+|---|---|
+| `0` | Conforming |
+| `1` | Findings — `invalid`, `unsupported-version`, or errors in a valid manifest |
+| `2` | `UNKNOWN` — the check could not run (no node/network for `npx ajv-cli`) |
+
+Exit `2` exists so a missing toolchain can never read as a pass. The validator
+does not report `PASS` on a manifest it did not actually validate.
 
 ## Examples
 
 | Example | Shape it demonstrates |
 |---|---|
-| [`robinhood-bot`](examples/robinhood-bot/app.json) | Many JSON state files, dated markdown globs, a flag-file gate |
-| [`sagan`](examples/sagan/app.json) | An append-only JSONL event log that is both state and gate |
-| [`dfs-optimizer`](examples/dfs-optimizer/app.json) | Agent-invoked actions and a generated-output directory |
+| [`robinhood-bot`](examples/robinhood-bot/.conan/app.json) | Many JSON state files, dated markdown globs, a flag-file gate |
+| [`sagan`](examples/sagan/.conan/app.json) | An append-only JSONL event log that is both state and gate |
+| [`dfs-optimizer`](examples/dfs-optimizer/.conan/app.json) | Agent-invoked actions and a generated-output directory |
 
 The `sagan` example is written *about* Sagan, not *by* it — it exists to prove
 the schema describes a second, independently designed project without
