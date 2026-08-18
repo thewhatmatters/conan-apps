@@ -31,6 +31,9 @@ jobs:
           done
 
       - name: Behaviours the spec requires
+        # Explicit shell: GitHub's default is `bash -e`, and every fixture below
+        # is a manifest that SHOULD fail, so -e would abort on the first one.
+        shell: bash --noprofile --norc {0}
         run: |
           set -uo pipefail
           fail=0
